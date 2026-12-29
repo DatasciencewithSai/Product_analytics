@@ -34,8 +34,12 @@ def collect(con: duckdb.DuckDBPyConnection, root: Path) -> dict:
     plan = read_plan(root / "tracking" / "plan.yml")
     return {
         "metrics": metrics,
-        "growth": records(con, "SELECT * FROM reports.rpt_weekly_growth ORDER BY week"),
-        "telemetry": records(con, "SELECT * FROM reports.rpt_telemetry_health ORDER BY week"),
+        "growth": records(
+            con, "SELECT * FROM reports.rpt_weekly_growth ORDER BY week, signup_platform"
+        ),
+        "telemetry": records(
+            con, "SELECT * FROM reports.rpt_telemetry_health ORDER BY week, platform"
+        ),
         "quarantine": records(
             con,
             """SELECT reason, platform, app_version, count(*) AS events
