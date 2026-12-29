@@ -48,6 +48,7 @@ unit_tests:
   - name: a_31_minute_gap_starts_a_new_session
     description: And events before signup are joined to the person.
     model: fct_events
+    overrides: {macros: {is_incremental: false}}
     given:
       - input: ref('int_events_deduped')
         rows:
@@ -60,6 +61,6 @@ unit_tests:
         rows: [{user_id: u, is_internal: false}]
     expect:
       rows:
-        - {event_id: a, user_id: u, stitched: true, session_id: d-1}
-        - {event_id: b, user_id: u, stitched: false, session_id: d-1}
-        - {event_id: c, user_id: u, stitched: false, session_id: d-2}
+        - {event_id: a, user_id: u, stitched: true, session_started_at: "2026-01-05 10:00:00"}
+        - {event_id: b, user_id: u, stitched: false, session_started_at: "2026-01-05 10:00:00"}
+        - {event_id: c, user_id: u, stitched: false, session_started_at: "2026-01-05 11:01:00"}
