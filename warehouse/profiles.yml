@@ -5,3 +5,5 @@ product_analytics:
       type: duckdb
       path: "{{ env_var('PA_DB', '../data/warehouse.duckdb') }}"
       threads: 4
+      settings:
+        memory_limit: "{{ env_var('PA_MEMORY', '4GB') }}"  # past this, DuckDB uses disk instead of crashing

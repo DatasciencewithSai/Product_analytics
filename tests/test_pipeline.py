@@ -57,16 +57,26 @@ def test_blocked_web_users_are_flagged_not_counted_as_inactive(con):
 
 def test_daily_loads_give_the_same_result_as_one_big_load(raw, db, tmp_path):
     path = tmp_path / "steps.duckdb"
-    for day in ("2026-04-10", "2026-05-06", "2026-05-07", None):  # two steps cut the Android bug
+    # Three cuts are a day apart, inside the Android bug, so late events and signups cross them.
+    for day in ("2026-04-10", "2026-05-05", "2026-05-06", "2026-05-07", None):
         load(path, raw, PLAN, through=day)
         build(path)
     assert load(path, raw, PLAN) == 0  # nothing new, nothing loaded twice
     with duckdb.connect() as con:
         con.execute(f"ATTACH '{path}' AS steps (READ_ONLY); ATTACH '{db}' AS big (READ_ONLY)")
-        for table in ("marts.fct_events", "marts.dim_users", "marts.fct_shares", "reports.rpt_mrr"):
+        tables = """SELECT table_schema || '.' || table_name FROM information_schema.tables
+            WHERE table_catalog = 'big' AND table_schema IN ('marts', 'reports')"""
+        tables = [r[0] for r in con.execute(tables).fetchall()]
+        assert len(tables) >= 11
+        for table in tables:
             a, b = f"SELECT * FROM steps.{table}", f"SELECT * FROM big.{table}"
             extra = f"SELECT count(*) FROM (({a} EXCEPT ALL {b}) UNION ALL ({b} EXCEPT ALL {a}))"
             assert one(con, extra) == 0, table
+        # The case that makes this hard did happen: a late event landed in a session already built.
+        reopened = """SELECT count(*) FROM (SELECT session_id FROM steps.marts.fct_events
+            GROUP BY session_id HAVING max(received_date) > '2026-05-06'
+              AND min(received_date) <= '2026-05-06')"""
+        assert one(con, reopened) > 0
 
 
 def test_a_day_that_arrives_out_of_order_is_refused(raw, tmp_path):
