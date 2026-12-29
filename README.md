@@ -20,7 +20,7 @@ and watch all 1,600 events behind that number find their place. Only one step is
 
 **Try it:** [live dashboard](https://datasciencewithsai.github.io/Product_analytics/dashboard/), or open
 `dashboard/index.html` from a copy of this repo. · [Decision memo](docs/DECISION.md) ·
-[How it's built](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
+[How it's built](docs/ARCHITECTURE.md) · [What happens at 100 million events](docs/SCALE.md) · [Roadmap](docs/ROADMAP.md)
 
 ## What it found
 

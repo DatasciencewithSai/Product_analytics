@@ -1,8 +1,8 @@
-"""How long does one more day of data take, as history grows? Before and after the incremental models.
+"""How long does one more day of data take as history grows, before and after incremental models?
 
 Bigger worlds are copies of the normal one, each with its own ids, so every size has the same mix of
-late events, repeats and signups. For each size: load all but one day, build, load that day, and time
-the second build. Writes sims/scale.json. All three sizes take about an hour and 60 GB of disk:
+late events, repeats and signups. For each size: load all but one day, build, load that day, and
+time the second build. Writes sims/scale.json. All three sizes take over an hour and 40 GB of disk:
 
     python sims/scale.py 1 10 100
 """
