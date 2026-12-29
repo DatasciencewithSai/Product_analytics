@@ -1,18 +1,13 @@
 # Roadmap
 
-What makes this repo unusual is that the simulated world knows the truth. Most of what follows uses that.
+The simulated world knows the truth. Most of what follows uses that.
 
 ## Now
 
 - [x] One feature from tracking plan to decision memo
-- [ ] **The analyst exam: can an AI analyst be trusted?** Generate many worlds, each with a hidden cause: a double-firing
-      release, a change in who signs up, an ad blocker, a real product problem, or nothing at all. Give an AI agent the
-      warehouse and one question, such as "why did activation fall?". Score it against the truth:
-  - Did it find the cause?
-  - Did it cite numbers that are right?
-  - Did it say "nothing happened" when nothing happened?
-  - Did it admit when the data can't answer?
-  - Compare the same agent with raw tables only, with the metric definitions, and with a fixed set of checks to run.
+- [x] **X-ray a number.** Every event behind "invites rose 66%", with each cleaning step on or off
+- [ ] **X-ray more numbers.** Active users and activation
+- [ ] **Break my pipeline.** Cause a fault, see which check catches it, how fast, and what people would have believed if none did
 
 ## Next
 
@@ -25,6 +20,14 @@ What makes this repo unusual is that the simulated world knows the truth. Most o
 
 ## Later
 
+- [ ] **The analyst exam: can an AI analyst be trusted?** Generate many worlds, each with a hidden cause: a double-firing
+      release, a change in who signs up, an ad blocker, a real product problem, or nothing at all. Give an AI agent the
+      warehouse and one question, such as "why did activation fall?". Score it against the truth:
+  - Did it find the cause?
+  - Did it cite numbers that are right?
+  - Did it say "nothing happened" when nothing happened?
+  - Did it admit when the data can't answer?
+  - Compare the same agent with raw tables only, with the metric definitions, and with a fixed set of checks to run.
 - [ ] **Rehearse the decision.** Before a launch, run many possible worlds and show how often each option wins, and which unknown
       is worth measuring first.
 - [ ] **A decision log that keeps score.** Every memo records its forecast. Later, compare it with what happened: how good are

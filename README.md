@@ -7,6 +7,15 @@ The product is a fictional shared grocery-list app. The data is simulated, with 
 duplicate events, ad blockers, wrong clocks, late arrivals and a buggy release. Because the truth is known, the
 tests can check that the pipeline finds it.
 
+## X-ray a number
+
+"Invites rose 66%." Would you believe it? [Switch each cleaning step on and off](https://datasciencewithsai.github.io/Product_analytics/xray/)
+and watch all 1,600 events behind that number find their place. Only one step is needed to see that the real rise was 3%.
+
+[![X-ray a number](docs/xray.png)](https://datasciencewithsai.github.io/Product_analytics/xray/)
+
+## The dashboard
+
 ![Dashboard](docs/dashboard.png)
 
 **Try it:** [live dashboard](https://datasciencewithsai.github.io/Product_analytics/dashboard/), or open
@@ -39,7 +48,8 @@ tests can check that the pipeline finds it.
 | 6. Metrics | One definition per metric, used everywhere | [metrics/metrics.yml](metrics/metrics.yml) |
 | 7. Analysis | Growth, funnel, retention, revenue, diagnosis, forecast, sizing | [analysis.py](src/product_analytics/analysis.py) |
 | 8. Dashboard | A static page that reads the results | [dashboard/](dashboard/) |
-| 9. Decision | A one-page memo with options, risks and a test plan | [docs/DECISION.md](docs/DECISION.md) |
+| 9. X-ray | Every event behind one number, with each cleaning step on or off | [xray.py](src/product_analytics/xray.py), [xray/](xray/) |
+| 10. Decision | A one-page memo with options, risks and a test plan | [docs/DECISION.md](docs/DECISION.md) |
 
 ## Run it
 

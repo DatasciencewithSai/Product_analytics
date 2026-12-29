@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 One product feature from tracking plan to decision memo, on simulated data. Python package `product_analytics`
-(src layout), dbt project in `warehouse/`, static dashboard in `dashboard/`.
+(src layout), dbt project in `warehouse/`, static dashboard in `dashboard/`, "X-ray a number" page in `xray/`.
 A/B test methods live in `experimentation_ab_testing`; observational causal methods in `causal_inference_observational`.
 
 ## Commands
@@ -12,7 +12,7 @@ A/B test methods live in `experimentation_ab_testing`; observational causal meth
 - Check the sizing (about 3 minutes): `.venv/bin/python sims/sizing.py`. Writes `sims/sizing.json`.
 
 ## Rules
-- `pa export` writes `dashboard/data.js`, `docs/DECISION.md` and the results table in `README.md`. Never edit them by hand.
+- `pa export` writes `dashboard/data.js`, `xray/data.js`, `docs/DECISION.md` and the results table in `README.md`. Never edit them by hand.
   Sentences around the numbers live in `export.py` and `dashboard/app.js`: reread them when the numbers change.
 - New event: add it to `tracking/plan.yml` with an owner and a question, then send it.
 - New metric: add it to `metrics/metrics.yml`. Don't compute it again somewhere else.

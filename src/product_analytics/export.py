@@ -1,4 +1,4 @@
-"""Write everything people read: dashboard/data.js, docs/DECISION.md and the README results table.
+"""Write everything people read: dashboard/data.js, xray/data.js, docs/DECISION.md and the README results table.
 
 All of it comes from the warehouse, so no number is typed by hand.
 """
@@ -14,6 +14,7 @@ import duckdb
 from .analysis import records, run_all
 from .load import read_plan
 from .metrics import metric_sql, read_metrics
+from .xray import xray
 
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 
@@ -33,8 +34,12 @@ def collect(con: duckdb.DuckDBPyConnection, root: Path) -> dict:
     plan = read_plan(root / "tracking" / "plan.yml")
     return {
         "metrics": metrics,
-        "growth": records(con, "SELECT * FROM reports.rpt_weekly_growth ORDER BY week"),
-        "telemetry": records(con, "SELECT * FROM reports.rpt_telemetry_health ORDER BY week"),
+        "growth": records(
+            con, "SELECT * FROM reports.rpt_weekly_growth ORDER BY week, signup_platform"
+        ),
+        "telemetry": records(
+            con, "SELECT * FROM reports.rpt_telemetry_health ORDER BY week, platform"
+        ),
         "quarantine": records(
             con,
             """SELECT reason, platform, app_version, count(*) AS events
@@ -190,8 +195,12 @@ sizing leaves out.
 def export(db: Path, root: Path) -> None:
     with duckdb.connect(str(db), read_only=True) as con:
         d = _round(collect(con, root))
+        x = _round(xray(con))
     (root / "dashboard" / "data.js").write_text(
         "window.DATA = " + json.dumps(d, separators=(",", ":")) + ";\n"
+    )
+    (root / "xray" / "data.js").write_text(
+        "window.XRAY = " + json.dumps(x, separators=(",", ":")) + ";\n"
     )
     (root / "docs" / "DECISION.md").write_text(decision_memo(d))
     readme = root / "README.md"
