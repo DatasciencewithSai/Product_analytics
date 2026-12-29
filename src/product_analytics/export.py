@@ -1,4 +1,4 @@
-"""Write everything people read: dashboard/data.js, docs/DECISION.md and the README results table.
+"""Write everything people read: dashboard/data.js, xray/data.js, docs/DECISION.md and the README results table.
 
 All of it comes from the warehouse, so no number is typed by hand.
 """
@@ -14,6 +14,7 @@ import duckdb
 from .analysis import records, run_all
 from .load import read_plan
 from .metrics import metric_sql, read_metrics
+from .xray import xray
 
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 
@@ -190,8 +191,12 @@ sizing leaves out.
 def export(db: Path, root: Path) -> None:
     with duckdb.connect(str(db), read_only=True) as con:
         d = _round(collect(con, root))
+        x = _round(xray(con))
     (root / "dashboard" / "data.js").write_text(
         "window.DATA = " + json.dumps(d, separators=(",", ":")) + ";\n"
+    )
+    (root / "xray" / "data.js").write_text(
+        "window.XRAY = " + json.dumps(x, separators=(",", ":")) + ";\n"
     )
     (root / "docs" / "DECISION.md").write_text(decision_memo(d))
     readme = root / "README.md"
