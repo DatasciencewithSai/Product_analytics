@@ -11,7 +11,7 @@ tests can check that the pipeline finds it.
 
 **Try it:** [live dashboard](https://datasciencewithsai.github.io/Product_analytics/dashboard/), or open
 `dashboard/index.html` from a copy of this repo. · [Decision memo](docs/DECISION.md) ·
-[How it's built](docs/ARCHITECTURE.md)
+[How it's built](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
 ## What it found
 
