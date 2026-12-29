@@ -1,0 +1,11 @@
+version: 2
+sources:
+  - name: raw
+    description: Written by the loader. Events here already follow tracking/plan.yml.
+    tables:
+      - name: events
+      - name: events_quarantine
+      - name: load_log
+      - name: accounts
+      - name: subscription_changes
+      - name: list_shares

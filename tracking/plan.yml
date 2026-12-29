@@ -1,0 +1,69 @@
+# The tracking plan: one agreed contract between product, engineering and analytics.
+# The loader compiles it to SQL. Events that break it go to quarantine with a reason.
+version: 3
+product: Listwise (fictional shared grocery-list app)
+
+envelope:  # sent with every event
+  event_id: {type: string, required: true, note: "New for each fire. A network retry reuses it."}
+  event_name: {type: string, required: true}
+  client_ts: {type: timestamp, required: true, note: "Device clock when it happened. Can be wrong."}
+  sent_ts: {type: timestamp, required: true, note: "Device clock when it was sent."}
+  received_ts: {type: timestamp, required: true, note: "Server clock. Always right."}
+  device_id: {type: string, required: true}
+  user_id: {type: string, required: false, note: "Empty until the person signs up."}
+  platform: {type: string, required: true, allowed: [ios, android, web]}
+  app_version: {type: string, required: true}
+
+events:
+  app_opened:
+    owner: core-app
+    question: How many people come back, and how often?
+    needs_user: false
+  signup_started:
+    owner: growth
+    question: Where do people drop out of signup?
+    needs_user: false
+    properties:
+      share_id: {type: string, required: false, note: "Set when an invite led here."}
+  signup_completed:
+    owner: growth
+    question: Where do people drop out of signup?
+    needs_user: true
+  list_created:
+    owner: core-app
+    question: Do new users reach the core of the product?
+    needs_user: true
+  items_added:
+    owner: core-app
+    question: Who is active? This is the core action.
+    needs_user: true
+    properties:
+      item_count: {type: integer, required: true, min: 1}
+  paywall_viewed:
+    owner: monetization
+    question: What leads to a trial?
+    needs_user: true
+  share_tapped:
+    owner: sharing
+    question: Do people find shared lists?
+    needs_user: true
+  invite_sent:
+    owner: sharing
+    question: Do people use shared lists?
+    needs_user: true
+    unique_per: share_id  # one share can be sent only once; extra fires are a client bug
+    properties:
+      share_id: {type: string, required: true}
+  invite_opened:
+    owner: sharing
+    question: Do invites get opened?
+    needs_user: false
+    properties:
+      share_id: {type: string, required: true}
+  invite_accepted:
+    owner: sharing
+    question: Do invites bring people together on a list?
+    needs_user: true
+    unique_per: share_id
+    properties:
+      share_id: {type: string, required: true}

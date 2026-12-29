@@ -1,0 +1,65 @@
+version: 2
+models:
+  - name: fct_events
+    description: One row per event, deduplicated, clock-corrected, joined to the person.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_ts
+        data_tests: [not_null]
+      - name: user_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_users'), field: user_id}}
+  - name: fct_sessions
+    description: One row per session.
+    columns:
+      - name: session_id
+        data_tests: [unique, not_null]
+  - name: fct_user_days
+    description: One row per person per day. The base for active users and retention.
+    columns:
+      - name: user_id
+        data_tests: [not_null]
+  - name: dim_users
+    description: One row per customer account, from the backend.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments: {values: [organic, paid_search, referral, paid_social, invite]}
+      - name: is_tracked
+        description: False when no event ever arrived, usually an ad blocker. Leave these out of rates.
+  - name: fct_subscriptions
+    description: One row per subscription state, with valid_from and valid_to.
+    columns:
+      - name: subscription_state_id
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values: {arguments: {values: [trial, active, expired, cancelled]}}
+  - name: fct_shares
+    description: One row per invite, from the backend, with client steps added.
+    columns:
+      - name: share_id
+        data_tests: [unique, not_null]
+unit_tests:
+  - name: a_31_minute_gap_starts_a_new_session
+    description: And events before signup are joined to the person.
+    model: fct_events
+    given:
+      - input: ref('int_events_deduped')
+        rows:
+          - {event_id: a, device_id: d, user_id: null, event_ts: "2026-01-05 10:00:00"}
+          - {event_id: b, device_id: d, user_id: u, event_ts: "2026-01-05 10:30:00"}
+          - {event_id: c, device_id: d, user_id: u, event_ts: "2026-01-05 11:01:00"}
+      - input: ref('int_device_users')
+        rows: [{device_id: d, user_id: u}]
+      - input: ref('stg_accounts')
+        rows: [{user_id: u, is_internal: false}]
+    expect:
+      rows:
+        - {event_id: a, user_id: u, stitched: true, session_id: d-1}
+        - {event_id: b, user_id: u, stitched: false, session_id: d-1}
+        - {event_id: c, user_id: u, stitched: false, session_id: d-2}

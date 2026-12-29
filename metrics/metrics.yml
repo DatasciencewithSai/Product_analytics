@@ -1,0 +1,57 @@
+# One definition per metric. The dashboard, the docs and `pa metric` all read this file,
+# so the same name always means the same number.
+dimensions:  # from marts.dim_users
+  platform: {column: signup_platform}
+  channel: {column: channel}
+  country: {column: country}
+
+metrics:
+  weekly_active_users:
+    owner: product
+    description: People who added an item in the week. Opening the app doesn't count.
+    model: marts.fct_user_days
+    date: activity_date
+    value: count(DISTINCT user_id) FILTER (is_active)
+  new_accounts:
+    owner: growth
+    description: Accounts created, from the backend, so ad blockers don't hide any.
+    model: marts.dim_users
+    date: signup_date
+    value: count(*)
+  activation_rate:
+    owner: growth
+    description: Share of new accounts that add items on 2 or more days in their first 7.
+    model: marts.dim_users
+    date: signup_date
+    value: avg(is_activated::INT)
+    where: is_tracked AND first_week_complete
+    lag_weeks: 1  # a week's number is final one week later
+  sharing_adoption:
+    owner: sharing
+    description: Share of weekly active users who sent an invite that week.
+    model: marts.fct_user_days
+    date: activity_date
+    value: count(DISTINCT user_id) FILTER (invites_sent > 0) / count(DISTINCT user_id) FILTER (is_active)
+  invites_sent:
+    owner: sharing
+    description: Invites sent, from the backend.
+    model: marts.fct_shares
+    date: sent_date
+    user: inviter_user_id
+    value: count(*)
+  invite_acceptance_rate:
+    owner: sharing
+    description: Share of invites accepted within 7 days. Counts only invites at least 7 days old.
+    model: marts.fct_shares
+    date: sent_date
+    user: inviter_user_id
+    value: avg(accepted_in_7_days::INT)
+    where: window_complete
+    lag_weeks: 1
+  trials_started:
+    owner: monetization
+    description: Free trials started.
+    model: marts.fct_subscriptions
+    date: valid_from::DATE
+    value: count(*)
+    where: status = 'trial'
