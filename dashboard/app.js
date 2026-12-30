@@ -181,8 +181,11 @@ function decision() {
 
 function built() {
   const steps = [["Feature brief", "What we're building and what we need to learn.", "docs/FEATURE_BRIEF.md"], ["Tracking plan", "Events, owners and rules, agreed before launch.", "tracking/plan.yml"], ["Collection", "The app sends events. The backend keeps its own records.", "src/product_analytics/simulate.py"], ["Loading", "New days only. Events that break the plan are set aside.", "src/product_analytics/load.py"], ["Modeling", "dbt cleans, joins and tests the data in four layers.", "docs/ARCHITECTURE.md"], ["Metrics", "One definition for each number, used everywhere.", "metrics/metrics.yml"], ["Analysis", "Growth, funnels, retention, causes, forecast, sizing.", "src/product_analytics/analysis.py"], ["Decision", "Options, risks and a test plan on one page.", "docs/DECISION.md"]];
+  const s = D.scale, big = s.at(-1), secs = (x) => (x < 100 ? Math.round(x) + " s" : (x / 60).toFixed(1) + " min"), mil = (r) => Math.round(r.events / 1e6) + " million events";
+  const speed = s.flatMap((r) => [{ name: mil(r) + ", before", value: r.before_day, text: secs(r.before_day), color: "var(--grey)" }, { name: mil(r) + ", after", value: r.after_day, text: secs(r.after_day) }]);
   return `<h1>From a feature to a decision, in eight steps</h1><p class="lead">Each step is real code or a real document in the repo.</p><ol class="flow">${steps.map(([n, d, p]) => `<li><b>${n}</b><p>${d}</p><a href="${REPO}${p}">${p.split("/").pop()}</a></li>`).join("")}</ol>
-  <div class="grid" style="margin-top:48px">${chart("What each metric means", "", table(["Metric", "Definition"], Object.entries(D.metrics).map(([k, m]) => [k, m.description])).replaceAll('class="n"', ""), true)}
+  <div class="grid" style="margin-top:48px">${chart("Time to add one day of data", `The first version recalculated everything, every day. Now a run rewrites only the sessions that new events can change. With ${mil(big)}, that takes ${secs(big.after_day)} instead of ${secs(big.before_day)}. <a href="${REPO}docs/SCALE.md">How, and what it costs</a>`, later((el) => bars(el, { rows: speed })), true)}
+  ${chart("What each metric means", "", table(["Metric", "Definition"], Object.entries(D.metrics).map(([k, m]) => [k, m.description])).replaceAll('class="n"', ""), true)}
   ${chart("Why each event is collected", "An event that answers no question doesn't get built.", table(["Event", "Question it answers", "Owner"], D.events.map((e) => [e.event, e.question, e.owner])).replaceAll('class="n"', ""), true)}</div>`;
 }
 

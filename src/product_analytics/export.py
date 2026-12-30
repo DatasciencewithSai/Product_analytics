@@ -1,4 +1,4 @@
-"""Write everything people read: dashboard/data.js, xray/data.js, docs/DECISION.md and the README results table.
+"""Write everything people read: dashboard/data.js, xray/data.js, the docs and the README results table.
 
 All of it comes from the warehouse, so no number is typed by hand.
 """
@@ -64,11 +64,24 @@ def collect(con: duckdb.DuckDBPyConnection, root: Path) -> dict:
         ),
         "analysis": run_all(con),
         "sizing": json.loads((root / "sims" / "sizing.json").read_text()),
+        "scale": scale_rows(json.loads((root / "sims" / "scale.json").read_text())),
         "events": [
             {"event": k, "owner": v["owner"], "question": v["question"]}
             for k, v in plan["events"].items()
         ],
     }
+
+
+def scale_rows(result: dict) -> list[dict]:
+    """One row per size: seconds to build everything, and to add one day, before and after."""
+    rows = []
+    for _, s in sorted(result["sizes"].items(), key=lambda kv: int(kv[0])):
+        row = {"events": s["events"], "new_events": s["new_events"], "machine": result["machine"]}
+        for when in ("before", "after"):
+            row[f"{when}_full"] = s[when]["full"]["seconds"]
+            row[f"{when}_day"] = s[when]["one_day"]["seconds"]
+        rows.append(row)
+    return rows
 
 
 def _round(x):
@@ -192,6 +205,75 @@ sizing leaves out.
 """
 
 
+def scale_report(d: dict) -> str:
+    rows, big = d["scale"], d["scale"][-1]
+
+    def t(seconds: float) -> str:
+        return f"{seconds:.0f} s" if seconds < 100 else f"{seconds / 60:.1f} min"
+
+    body = "\n".join(
+        f"| {r['events'] / 1e6:.0f} million | {r['new_events']:,} | {t(r['before_day'])} "
+        f"| **{t(r['after_day'])}** | {r['before_day'] / r['after_day']:.1f}x "
+        f"| {t(r['before_full'])} | {t(r['after_full'])} |"
+        for r in rows
+    )
+    return f"""# What happens when the data grows
+
+*Timings come from `sims/scale.py`, on one machine with {big["machine"]}. This page is written by `pa export`.*
+
+**The problem.** Only one model was incremental. Every daily run recalculated sessions, user days and journeys from
+the first event ever collected, even when nothing new had arrived.
+
+**The result.** With {big["events"] / 1e6:.0f} million events, adding one day went from {t(big["before_day"])} to {t(big["after_day"])}.
+
+| Events in history | New events that day | One day, before | One day, after | Faster | Full build, before | Full build, after |
+|---|---|---|---|---|---|---|
+{body}
+
+## Why "just process the new rows" is wrong
+
+A new event can change rows that are already written:
+
+- **A late event can join two sessions into one.** A phone that was offline sends an event from two days ago. It lands
+  between two sessions, and they become one.
+- **A signup names the past.** Someone browses, then signs up. Everything the device did before now belongs to a person.
+
+So each run finds the devices with news, works out the earliest moment their rows can change, and rewrites them from
+there. Everything else stays. The rule is in
+[rebuild_windows.sql](../warehouse/macros/rebuild_windows.sql).
+
+**How we know it's right.** A test loads the data in five steps, with cuts a day apart in the middle of the Android bug,
+and compares every mart and report with one big build, row by row. It also checks that late events did reopen sessions,
+so the test can't pass by missing the hard case.
+
+## Two attempts failed first
+
+At 10 million events the first version of this change looked finished. At 100 million, with 4 GB of memory, it crashed
+where the old code got through:
+
+- **Sessions kept their steps in a list.** DuckDB can't move lists to disk when memory runs out. Four plain columns fixed it.
+- **User days looked for changes in one big join** over every event. Finding the changed days first, then joining, fixed it.
+
+Neither showed up at a tenth of the size with the same memory. That is the case for testing at the size you expect to reach.
+
+## What it costs
+
+- **A full build got a little slower:** {t(big["before_full"])} before, {t(big["after_full"])} after at the largest size.
+- **It still isn't free.** Finding the rows to rewrite, and testing that IDs are unique, both read whole columns. That
+  part grows with history. On a warehouse, partitioning by day would cut it.
+- **Some changes still need a full rebuild** (`dbt build --full-refresh`): a new session rule, or an existing account
+  being marked as an employee.
+
+## What this doesn't show
+
+- The larger sizes are copies of one simulated world with new IDs. The mix of late events and signups is the same at
+  each size, but one giant customer or a very busy device would behave differently.
+- Each time is one run, not an average, and repeat runs moved by up to about 20%. The gaps above are much larger than that. The
+  "before" times at the largest size come from an earlier run on the same machine with the same settings.
+- One machine with DuckDB is not a cluster. This shows how the design scales, not what it would cost on Databricks.
+"""
+
+
 def export(db: Path, root: Path) -> None:
     with duckdb.connect(str(db), read_only=True) as con:
         d = _round(collect(con, root))
@@ -203,6 +285,7 @@ def export(db: Path, root: Path) -> None:
         "window.XRAY = " + json.dumps(x, separators=(",", ":")) + ";\n"
     )
     (root / "docs" / "DECISION.md").write_text(decision_memo(d))
+    (root / "docs" / "SCALE.md").write_text(scale_report(d))
     readme = root / "README.md"
     text = readme.read_text()
     head, rest = text.split(START)

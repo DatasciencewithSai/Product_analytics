@@ -20,7 +20,7 @@ flowchart LR
 |---|---|---|
 | raw | What arrived, unchanged, one day at a time | `events`, `events_quarantine`, `load_log`, `accounts`, `subscription_changes`, `list_shares` |
 | staging | Correct types and device clocks | `stg_*` |
-| intermediate | Remove repeats, join devices to people | `int_events_deduped` (incremental), `int_device_users` |
+| intermediate | Remove repeats, join devices to people | `int_events_deduped`, `int_device_users` (both incremental) |
 | marts | Facts and dimensions anyone can query | see below |
 | reports | One table per question | `rpt_weekly_growth`, `rpt_retention`, `rpt_mrr`, `rpt_journeys`, `rpt_telemetry_health` |
 
@@ -63,8 +63,10 @@ erDiagram
 - **Quarantine, not drop.** A dropped event is a silent error. A quarantined one has a reason and an owner.
 - **The tracking plan is code.** The loader turns it into SQL. Adding a rule there changes what gets loaded; there
   is no second copy to forget.
+- **Rewrite what a new event can change, not just the new event.** Events, sessions and user days are incremental, but a
+  late event can join two old sessions. See [SCALE.md](SCALE.md) for the rule, the test and the timings.
 - **First delivery wins.** Days load in order, so an incremental run gives the same rows as a full rebuild. A test
-  checks this. A day that arrives out of order is refused.
+  checks this for every table. A day that arrives out of order is refused.
 - **Rates use tracked users only.** A blocked client looks the same as a person who did nothing.
 - **Every week gets the same window.** Activation and acceptance count only people who have had their full 7 days.
 

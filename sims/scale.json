@@ -1,0 +1,101 @@
+{
+  "sizes": {
+    "1": {
+      "before": {
+        "full": {
+          "ok": true,
+          "seconds": 12.6,
+          "model_seconds": 8.1,
+          "test_seconds": 1.6
+        },
+        "one_day": {
+          "ok": true,
+          "seconds": 9.4,
+          "model_seconds": 7.4,
+          "test_seconds": 1.4
+        }
+      },
+      "events": 978321,
+      "new_events": 10092,
+      "after": {
+        "full": {
+          "ok": true,
+          "seconds": 13.7,
+          "model_seconds": 9.5,
+          "test_seconds": 1.6
+        },
+        "one_day": {
+          "ok": true,
+          "seconds": 7.1,
+          "model_seconds": 3.4,
+          "test_seconds": 1.8
+        }
+      }
+    },
+    "10": {
+      "before": {
+        "full": {
+          "ok": true,
+          "seconds": 69.2,
+          "model_seconds": 78.1,
+          "test_seconds": 5.9
+        },
+        "one_day": {
+          "ok": true,
+          "seconds": 47.9,
+          "model_seconds": 58.6,
+          "test_seconds": 4.5
+        }
+      },
+      "events": 9783210,
+      "new_events": 100920,
+      "after": {
+        "full": {
+          "ok": true,
+          "seconds": 81.0,
+          "model_seconds": 94.2,
+          "test_seconds": 4.8
+        },
+        "one_day": {
+          "ok": true,
+          "seconds": 17.5,
+          "model_seconds": 16.5,
+          "test_seconds": 4.9
+        }
+      }
+    },
+    "100": {
+      "before": {
+        "full": {
+          "ok": true,
+          "seconds": 894.1,
+          "model_seconds": 1158.0,
+          "test_seconds": 68.1
+        },
+        "one_day": {
+          "ok": true,
+          "seconds": 623.5,
+          "model_seconds": 848.7,
+          "test_seconds": 54.0
+        }
+      },
+      "events": 97832100,
+      "new_events": 1009200,
+      "after": {
+        "full": {
+          "ok": true,
+          "seconds": 960.2,
+          "model_seconds": 1190.1,
+          "test_seconds": 45.9
+        },
+        "one_day": {
+          "ok": true,
+          "seconds": 126.7,
+          "model_seconds": 146.1,
+          "test_seconds": 45.7
+        }
+      }
+    }
+  },
+  "machine": "2 cores, x86_64, 8 GB"
+}

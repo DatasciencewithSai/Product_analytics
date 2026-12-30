@@ -10,14 +10,16 @@ A/B test methods live in `experimentation_ab_testing`; observational causal meth
 - Test: `.venv/bin/pytest -q`
 - Lint/format: `.venv/bin/ruff check . && .venv/bin/ruff format --check .`
 - Check the sizing (about 3 minutes): `.venv/bin/python sims/sizing.py`. Writes `sims/sizing.json`.
+- Time bigger data (over an hour): `.venv/bin/python sims/scale.py 1 10 100`. Writes `sims/scale.json`.
 
 ## Rules
-- `pa export` writes `dashboard/data.js`, `xray/data.js`, `docs/DECISION.md` and the results table in `README.md`. Never edit them by hand.
+- `pa export` writes `dashboard/data.js`, `xray/data.js`, `docs/DECISION.md`, `docs/SCALE.md` and the results table in `README.md`. Never edit them by hand.
   Sentences around the numbers live in `export.py` and `dashboard/app.js`: reread them when the numbers change.
 - New event: add it to `tracking/plan.yml` with an owner and a question, then send it.
 - New metric: add it to `metrics/metrics.yml`. Don't compute it again somewhere else.
 - Reports read from marts, marts from intermediate. `rpt_telemetry_health` compares raw
   with clean on purpose.
+- `fct_events`, `fct_sessions` and `fct_user_days` are incremental. After changing one, run `test_daily_loads_give_the_same_result_as_one_big_load`.
 - Only tests may read `data/raw/truth.json`.
 - Say a comparison is causal only if the design supports it.
 - Fictional product, simulated data. Never commit tokens, company data or company names.
