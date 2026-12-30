@@ -19,7 +19,7 @@ with events as (
         e.event_id,
         e.event_name,
         e.item_count,
-        e.received_date,
+        e.batch_id,
         e.event_name is distinct from lag(e.event_name) over in_order as is_new_step
     from {{ ref('fct_events') }} as e
     {% if is_incremental() %}
@@ -51,6 +51,6 @@ select
     {% for n in range(1, 5) %}
     max(case when step = {{ n }} then event_name end) as step_{{ n }},
     {% endfor %}
-    max(received_date) as received_date
+    max(batch_id) as batch_id
 from steps
 group by session_id, device_id, platform, session_started_at

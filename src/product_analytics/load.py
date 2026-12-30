@@ -2,6 +2,9 @@
 
 Loading a day twice gives the same result: the day is deleted and inserted in one transaction.
 Events that break the plan go to raw.events_quarantine with a reason, never silently dropped.
+
+Every load is a numbered batch. A correction is a batch too: it releases quarantined events, which
+then reach the models like any other late arrival.
 """
 
 from __future__ import annotations
@@ -17,11 +20,15 @@ CREATE SCHEMA IF NOT EXISTS raw;
 CREATE TABLE IF NOT EXISTS raw.events (
   event_id VARCHAR, event_name VARCHAR, client_ts TIMESTAMP, sent_ts TIMESTAMP,
   received_ts TIMESTAMP, device_id VARCHAR, user_id VARCHAR, platform VARCHAR,
-  app_version VARCHAR, properties VARCHAR, received_date DATE, dedupe_key VARCHAR);
+  app_version VARCHAR, properties VARCHAR, received_date DATE, dedupe_key VARCHAR,
+  batch_id INTEGER, corrected_by VARCHAR);
 CREATE TABLE IF NOT EXISTS raw.events_quarantine AS
-  SELECT *, NULL::VARCHAR AS reason FROM raw.events LIMIT 0;
+  SELECT *, NULL::VARCHAR AS reason, NULL::INTEGER AS released_in FROM raw.events LIMIT 0;
 CREATE TABLE IF NOT EXISTS raw.load_log (
-  received_date DATE PRIMARY KEY, rows_read BIGINT, rows_loaded BIGINT, rows_quarantined BIGINT);
+  received_date DATE PRIMARY KEY, rows_read BIGINT, rows_loaded BIGINT, rows_quarantined BIGINT,
+  batch_id INTEGER);
+CREATE TABLE IF NOT EXISTS raw.correction_log (
+  name VARCHAR PRIMARY KEY, found_on DATE, events_released BIGINT, batch_id INTEGER);
 """
 
 
@@ -80,9 +87,75 @@ def dedupe_key_sql(plan: dict) -> str:
     return f"CASE {cases} ELSE event_id END" if cases else "event_id"
 
 
+def read_corrections(folder: Path) -> list[dict]:
+    """Every correction, oldest first."""
+    found = [yaml.safe_load(p.read_text()) for p in sorted(folder.glob("*.yml"))]
+    for c in found:
+        for needed in (
+            "name",
+            "title",
+            "headline",
+            "found_on",
+            "owner",
+            "problem",
+            "repair",
+            "match",
+            "may_change",
+        ):
+            if needed not in c:
+                raise ValueError(f"correction {c.get('name')}: needs '{needed}'")
+        if "reason" not in c["match"]:
+            raise ValueError(f"correction {c['name']}: 'match' needs the quarantine reason")
+        c["found_on"] = str(c["found_on"])
+    return sorted(found, key=lambda c: c["found_on"])
+
+
+def match_sql(correction: dict) -> str:
+    return " AND ".join(f"{col} = '{value}'" for col, value in correction["match"].items())
+
+
+def _next_batch(con: duckdb.DuckDBPyConnection) -> int:
+    return con.execute(
+        """SELECT 1 + greatest(0, (SELECT max(batch_id) FROM raw.load_log),
+                                  (SELECT max(batch_id) FROM raw.correction_log))"""
+    ).fetchone()[0]
+
+
+def release(con: duckdb.DuckDBPyConnection, correction: dict) -> int:
+    """Move the events a correction repairs out of quarantine, as one batch. Safe to run twice."""
+    name = correction["name"]
+    if con.execute("SELECT 1 FROM raw.correction_log WHERE name = ?", [name]).fetchone():
+        return 0
+    batch = _next_batch(con)
+    which = f"released_in IS NULL AND {match_sql(correction)}"
+    con.execute("BEGIN")
+    try:
+        con.execute(
+            f"""INSERT INTO raw.events BY NAME
+            SELECT * EXCLUDE (reason, released_in)
+              REPLACE ({batch} AS batch_id, '{name}' AS corrected_by)
+            FROM raw.events_quarantine WHERE {which}"""
+        )
+        n = con.execute(f"SELECT count(*) FROM raw.events_quarantine WHERE {which}").fetchone()[0]
+        con.execute(f"UPDATE raw.events_quarantine SET released_in = {batch} WHERE {which}")
+        con.execute(
+            "INSERT INTO raw.correction_log VALUES (?, ?, ?, ?)",
+            [name, correction["found_on"], n, batch],
+        )
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
+    return n
+
+
 def load(db: Path, raw: Path, plan_path: Path, through: str | None = None) -> int:
-    """Load every received day not loaded yet, in order. Returns how many days were loaded."""
+    """Load every received day not loaded yet, in order. Returns how many days were loaded.
+
+    A correction is applied just before the day it was found, so any path to a date ends the same.
+    """
     plan = read_plan(plan_path)
+    corrections = read_corrections(plan_path.parent / "corrections")
     db.parent.mkdir(parents=True, exist_ok=True)
     with duckdb.connect(str(db)) as con:
         con.execute(SETUP)
@@ -94,19 +167,29 @@ def load(db: Path, raw: Path, plan_path: Path, through: str | None = None) -> in
                 f"{min(days)} arrived after {max(done)} was loaded. Start from an empty database."
             )
         for day in days:
-            _load_day(con, raw / "events" / f"{day}.parquet", day, plan)
+            known = [c for c in corrections if c["found_on"] <= day]
+            for c in known:
+                release(con, c)
+            _load_day(con, raw / "events" / f"{day}.parquet", day, plan, known)
         _load_backend(con, raw, through)
     return len(days)
 
 
-def _load_day(con: duckdb.DuckDBPyConnection, file: Path, day: str, plan: dict) -> None:
+def _load_day(
+    con: duckdb.DuckDBPyConnection, file: Path, day: str, plan: dict, known: list[dict]
+) -> None:
+    batch = _next_batch(con)
+    corrected = " ".join(f"WHEN {match_sql(c)} THEN '{c['name']}'" for c in known)
+    corrected = f"CASE {corrected} END" if known else "NULL::VARCHAR"
     con.execute("BEGIN")
     try:
         con.execute(
             f"""CREATE OR REPLACE TEMP TABLE batch AS
-            SELECT *, DATE '{day}' AS received_date, {dedupe_key_sql(plan)} AS dedupe_key,
-                   {violation_sql(plan)} AS reason
-            FROM read_parquet(?)""",
+            SELECT * REPLACE (CASE WHEN corrected_by IS NULL THEN reason END AS reason)
+            FROM (SELECT *, {corrected} AS corrected_by FROM (
+              SELECT *, DATE '{day}' AS received_date, {dedupe_key_sql(plan)} AS dedupe_key,
+                     {batch} AS batch_id, {violation_sql(plan)} AS reason
+              FROM read_parquet(?)))""",
             [str(file)],
         )
         for table in ("events", "events_quarantine", "load_log"):
@@ -119,7 +202,8 @@ def _load_day(con: duckdb.DuckDBPyConnection, file: Path, day: str, plan: dict) 
         )
         con.execute(
             f"""INSERT INTO raw.load_log
-            SELECT DATE '{day}', count(*), count(*) FILTER (reason IS NULL), count(reason)
+            SELECT DATE '{day}', count(*), count(*) FILTER (reason IS NULL), count(reason),
+                   {batch}
             FROM batch"""
         )
         con.execute("COMMIT")

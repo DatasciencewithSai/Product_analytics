@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 One product feature from tracking plan to decision memo, on simulated data. Python package `product_analytics`
-(src layout), dbt project in `warehouse/`, static dashboard in `dashboard/`, "X-ray a number" page in `xray/`.
+(src layout), dbt project in `warehouse/`, static dashboard in `dashboard/`, "X-ray a number" page in `xray/`,
+correction page in `backfill/`.
 A/B test methods live in `experimentation_ab_testing`; observational causal methods in `causal_inference_observational`.
 
 ## Commands
@@ -13,9 +14,10 @@ A/B test methods live in `experimentation_ab_testing`; observational causal meth
 - Time bigger data (over an hour): `.venv/bin/python sims/scale.py 1 10 100`. Writes `sims/scale.json`.
 
 ## Rules
-- `pa export` writes `dashboard/data.js`, `xray/data.js`, `docs/DECISION.md`, `docs/SCALE.md` and the results table in `README.md`. Never edit them by hand.
+- `pa export` writes `dashboard/data.js`, `xray/data.js`, `docs/DECISION.md`, `docs/SCALE.md`, `docs/corrections/`, `backfill/data.js` and the results table in `README.md`. Never edit them by hand.
   Sentences around the numbers live in `export.py` and `dashboard/app.js`: reread them when the numbers change.
 - New event: add it to `tracking/plan.yml` with an owner and a question, then send it.
+- To repair past data, add a file to `tracking/corrections/` and run `pa backfill NAME`. Never edit loaded or published rows.
 - New metric: add it to `metrics/metrics.yml`. Don't compute it again somewhere else.
 - Reports read from marts, marts from intermediate. `rpt_telemetry_health` compares raw
   with clean on purpose.

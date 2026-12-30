@@ -12,7 +12,8 @@ from pathlib import Path
 import duckdb
 
 from .analysis import records, run_all
-from .load import read_plan
+from .backfill import notice, report
+from .load import read_corrections, read_plan
 from .metrics import metric_sql, read_metrics
 from .xray import xray
 
@@ -42,7 +43,7 @@ def collect(con: duckdb.DuckDBPyConnection, root: Path) -> dict:
         ),
         "quarantine": records(
             con,
-            """SELECT reason, platform, app_version, count(*) AS events
+            """SELECT reason, platform, app_version, count(*) AS events, count(released_in) AS released
             FROM raw.events_quarantine GROUP BY ALL ORDER BY events DESC""",
         ),
         "retention_cohorts": records(
@@ -278,11 +279,20 @@ def export(db: Path, root: Path) -> None:
     with duckdb.connect(str(db), read_only=True) as con:
         d = _round(collect(con, root))
         x = _round(xray(con))
+        fixes = [
+            _round(report(con, c, root))
+            for c in read_corrections(root / "tracking" / "corrections")
+        ]
     (root / "dashboard" / "data.js").write_text(
         "window.DATA = " + json.dumps(d, separators=(",", ":")) + ";\n"
     )
     (root / "xray" / "data.js").write_text(
         "window.XRAY = " + json.dumps(x, separators=(",", ":")) + ";\n"
+    )
+    for fix in fixes:
+        (root / "docs" / "corrections" / f"{fix['correction']['name']}.md").write_text(notice(fix))
+    (root / "backfill" / "data.js").write_text(
+        "window.FIXES = " + json.dumps(fixes, separators=(",", ":")) + ";\n"
     )
     (root / "docs" / "DECISION.md").write_text(decision_memo(d))
     (root / "docs" / "SCALE.md").write_text(scale_report(d))

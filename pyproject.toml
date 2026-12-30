@@ -40,4 +40,5 @@ ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/product_analytics/export.py" = ["E501"]  # Markdown templates
+"src/product_analytics/backfill.py" = ["E501"]  # Markdown template
 "src/product_analytics/analysis.py" = ["E501"]  # SQL

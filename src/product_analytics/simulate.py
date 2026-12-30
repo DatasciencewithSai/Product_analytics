@@ -31,6 +31,8 @@ class World:
     scale: float = 2.5  # 1.0 is about 8,000 accounts
     launch_day: int = 91  # shared lists ship to everyone
     bug_days: tuple[int, int] = (119, 133)  # Android 5.2.0 fires invite_sent three times
+    ios_missing: float = 0.30  # iOS 5.1.0: share of items added offline, sent without item_count
+    ios_fixed_day: int = 112  # iOS 5.1.1 fixes it, for people who update
     campaign_days: tuple[int, int] = (140, 161)  # paid social brings low-intent Android users
     web_blocked: float = 0.18  # web devices whose ad blocker drops every client event
     invite_opened: float = 0.62  # new people who open an invite
@@ -275,6 +277,7 @@ def _break_telemetry(events, device_platform, world, rng):
     android = (platform == 1) & updates
     version[android & (day >= world.bug_days[0])] = "5.2.0"
     version[android & (day >= world.bug_days[1])] = "5.2.1"
+    version[(platform == 0) & updates & (day >= world.ios_fixed_day)] = "5.1.1"
     df["app_version"] = version
 
     # 1. Ad blockers: these devices never report anything.
@@ -299,11 +302,10 @@ def _break_telemetry(events, device_platform, world, rng):
     df["client_ts"], df["sent_ts"] = df.true_ts + skew, sent + skew
     df["received_ts"] = sent + rng.exponential(0.4, len(df))
 
-    # 4. iOS 5.1.0 sometimes forgets a required property.
+    # 4. iOS 5.1.0 forgets a required property when the phone is offline.
     items = df.event_name == "items_added"
-    bad = (
-        items & (df.platform == "ios") & (df.app_version == "5.1.0") & (rng.random(len(df)) < 0.03)
-    )
+    bad = items & (df.platform == "ios") & (df.app_version == "5.1.0")
+    bad &= rng.random(len(df)) < world.ios_missing
     has_share = df.prop.notna() & ~items
     df["properties"] = "{}"
     good = items & ~bad

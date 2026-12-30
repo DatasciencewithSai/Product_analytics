@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Correcting history in the open</title>
+<meta name="description" content="A tracking bug made iOS look worse for three weeks. See what was published, what was true, and exactly which numbers moved when it was fixed.">
+<meta property="og:title" content="We said iOS users fell. They didn't.">
+<meta property="og:description" content="What was published, what was true, and exactly which numbers moved when a tracking bug was fixed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://datasciencewithsai.github.io/Product_analytics/backfill/">
+<meta property="og:image" content="https://datasciencewithsai.github.io/Product_analytics/docs/backfill.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5c5f66,#a6a6a6);--line:light-dark(#e4e6ea,#363636);--pale:light-dark(#f4f6f9,#242424);--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--grey:light-dark(#b3b8c2,#6d6d6d);--link:light-dark(#1b64be,#6aabf1);--bad:light-dark(#b3261e,#ff8a80);--mid:light-dark(#8a5a00,#f0b849);--good:light-dark(#0b7a4b,#4fd19a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif}
+a{color:var(--link);text-underline-offset:3px}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+.top{max-width:1100px;margin:auto;padding:14px 20px 0;font-size:15px}
+main{max-width:1100px;margin:auto;padding:22px 20px 64px}
+h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{margin:0 0 14px;max-width:62ch;color:var(--soft);font-size:17px}
+h2{font-size:20px;margin:0 0 6px}
+section{margin-top:44px}section>p{margin:0 0 14px;max-width:66ch;color:var(--soft)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--pale);border-radius:22px;padding:4px;margin:6px 0 14px}.seg button{min-height:40px;border:0;background:none;border-radius:99px;padding:0 15px;font-size:15px;font-weight:500}.seg button[aria-pressed=true]{background:var(--bg);font-weight:700;box-shadow:0 1px 4px #0003}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;color:var(--soft);margin:0 0 6px}.key i{display:inline-block;width:18px;height:3px;margin:0 7px 4px 0}
+svg{display:block;width:100%;overflow:visible}svg text{font:13px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--soft)}svg text.k{fill:var(--ink);font-weight:700}
+.say{font-size:17px;margin:10px 0 0;max-width:66ch;min-height:3em}
+.grid{display:grid;gap:3px;align-items:center;font-size:13px}.grid b{font-size:14px;margin-top:9px;grid-column:1/-1;font-weight:700}.grid span{color:var(--soft);white-space:nowrap}
+.c{height:22px;border:0;border-radius:3px;padding:0;background:light-dark(#dfe5ee,#333a45)}.c.m{background:var(--c2)}.c.x{background:none;cursor:default}.c[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.pick{background:var(--pale);border-radius:12px;padding:14px 18px;margin:8px 0 6px;min-height:78px;position:sticky;top:8px;z-index:1}.pick b{display:block}
+.note{border:1px solid var(--line);border-radius:12px;padding:18px 20px;max-width:720px}.note p{margin:0 0 10px}.note p:last-child{margin:0}
+.steps{padding-left:20px;max-width:70ch}.steps li{margin:0 0 10px}
+footer{max-width:1100px;margin:auto;padding:20px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+@media(max-width:700px){.top{padding:12px 16px 0}main{padding:16px 16px 48px}.lead{font-size:16px}.grid{gap:2px}.c{height:26px}section{margin-top:36px}}
+</style></head><body>
+<div class="top"><a href="../dashboard/#trust">Back to the dashboard</a></div>
+<main>
+<h1></h1><p class="lead"></p>
+<div class="seg" role="group" aria-label="Metric"></div>
+<div class="key"><span><i style="background:var(--grey)"></i>What we published on April 26</span><span><i style="background:var(--c1)"></i>After the correction</span></div>
+<div id="chart"></div><p class="say"></p>
+<section><h2></h2><p id="why"></p><div class="key"><span><i style="background:var(--c2);height:10px"></i>Moved</span><span><i style="background:light-dark(#dfe5ee,#333a45);height:10px"></i>Didn't move</span></div><div class="pick" aria-live="polite"></div><div class="grid"></div></section>
+<section><h2>What people were told</h2><div class="note"></div></section>
+<section><h2>How it works</h2><ol class="steps"></ol></section>
+</main>
+<footer>Listwise is a fictional grocery-list app and all data is simulated. <a href="https://github.com/DatasciencewithSai/Product_analytics">Code and docs</a></footer>
+<script src="data.js"></script><script src="app.js"></script>
+</body></html>

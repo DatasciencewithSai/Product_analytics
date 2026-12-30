@@ -8,25 +8,27 @@
   - Normally that is the start of the session the earliest new event could belong to.
   - For a device that just got a user, it is the beginning.
 
-  Each table keeps its own mark (its latest received_date), so a run that fails halfway is caught up
+  A backfill needs nothing special here. Events released from quarantine are just very late events.
+
+  Each table keeps its own mark (its latest batch_id), so a run that fails halfway is caught up
   by the next one.
 #}
 {% macro find_rebuild_windows(session_start) %}
 {% if is_incremental() %}
 create or replace temp table {{ this.identifier }}_windows as
-with mark as (select max(received_date) as last_date from {{ this }}),
+with mark as (select max(batch_id) as last_batch from {{ this }}),
 
 news as (
     select device_id, min(event_ts) as first_new_ts
     from {{ ref('int_events_deduped') }}
-    where received_date > (select last_date from mark)
+    where batch_id > (select last_batch from mark)
     group by device_id
 ),
 
 new_users as (
     select device_id
     from {{ ref('int_device_users') }}
-    where received_date > (select last_date from mark)
+    where batch_id > (select last_batch from mark)
 ),
 
 session_starts as (
