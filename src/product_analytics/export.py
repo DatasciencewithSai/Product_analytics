@@ -209,7 +209,7 @@ def scale_report(d: dict) -> str:
     rows, big = d["scale"], d["scale"][-1]
 
     def t(seconds: float) -> str:
-        return f"{seconds:.0f} s" if seconds < 120 else f"{seconds / 60:.0f} min"
+        return f"{seconds:.0f} s" if seconds < 100 else f"{seconds / 60:.1f} min"
 
     body = "\n".join(
         f"| {r['events'] / 1e6:.0f} million | {r['new_events']:,} | {t(r['before_day'])} "
@@ -246,9 +246,19 @@ there. Everything else stays. The rule is in
 and compares every mart and report with one big build, row by row. It also checks that late events did reopen sessions,
 so the test can't pass by missing the hard case.
 
+## Two attempts failed first
+
+At 10 million events the first version of this change looked finished. At 100 million, with 4 GB of memory, it crashed
+where the old code got through:
+
+- **Sessions kept their steps in a list.** DuckDB can't move lists to disk when memory runs out. Four plain columns fixed it.
+- **User days looked for changes in one big join** over every event. Finding the changed days first, then joining, fixed it.
+
+Neither showed up at a tenth of the size with the same memory. That is the case for testing at the size you expect to reach.
+
 ## What it costs
 
-- **A full build is slower,** because the incremental tables carry extra columns for finding what to rewrite.
+- **A full build got a little slower:** {t(big["before_full"])} before, {t(big["after_full"])} after at the largest size.
 - **It still isn't free.** Finding the rows to rewrite, and testing that IDs are unique, both read whole columns. That
   part grows with history. On a warehouse, partitioning by day would cut it.
 - **Some changes still need a full rebuild** (`dbt build --full-refresh`): a new session rule, or an existing account
@@ -258,6 +268,8 @@ so the test can't pass by missing the hard case.
 
 - The larger sizes are copies of one simulated world with new IDs. The mix of late events and signups is the same at
   each size, but one giant customer or a very busy device would behave differently.
+- Each time is one run, not an average, and repeat runs moved by up to about 20%. The gaps above are much larger than that. The
+  "before" times at the largest size come from an earlier run on the same machine with the same settings.
 - One machine with DuckDB is not a cluster. This shows how the design scales, not what it would cost on Databricks.
 """
 

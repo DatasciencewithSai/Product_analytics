@@ -4,15 +4,15 @@
       "before": {
         "full": {
           "ok": true,
-          "seconds": 12.0,
-          "model_seconds": 7.9,
-          "test_seconds": 1.5
+          "seconds": 12.6,
+          "model_seconds": 8.1,
+          "test_seconds": 1.6
         },
         "one_day": {
           "ok": true,
-          "seconds": 10.1,
-          "model_seconds": 6.8,
-          "test_seconds": 1.6
+          "seconds": 9.4,
+          "model_seconds": 7.4,
+          "test_seconds": 1.4
         }
       },
       "events": 978321,
@@ -20,15 +20,15 @@
       "after": {
         "full": {
           "ok": true,
-          "seconds": 12.5,
-          "model_seconds": 8.8,
+          "seconds": 13.7,
+          "model_seconds": 9.5,
           "test_seconds": 1.6
         },
         "one_day": {
           "ok": true,
-          "seconds": 7.7,
-          "model_seconds": 3.3,
-          "test_seconds": 1.6
+          "seconds": 7.1,
+          "model_seconds": 3.4,
+          "test_seconds": 1.8
         }
       }
     },
@@ -36,15 +36,15 @@
       "before": {
         "full": {
           "ok": true,
-          "seconds": 66.6,
-          "model_seconds": 73.9,
-          "test_seconds": 4.5
+          "seconds": 69.2,
+          "model_seconds": 78.1,
+          "test_seconds": 5.9
         },
         "one_day": {
           "ok": true,
-          "seconds": 43.4,
-          "model_seconds": 51.6,
-          "test_seconds": 4.8
+          "seconds": 47.9,
+          "model_seconds": 58.6,
+          "test_seconds": 4.5
         }
       },
       "events": 9783210,
@@ -52,15 +52,15 @@
       "after": {
         "full": {
           "ok": true,
-          "seconds": 66.4,
-          "model_seconds": 77.1,
-          "test_seconds": 4.1
+          "seconds": 81.0,
+          "model_seconds": 94.2,
+          "test_seconds": 4.8
         },
         "one_day": {
           "ok": true,
-          "seconds": 15.1,
-          "model_seconds": 13.3,
-          "test_seconds": 4.3
+          "seconds": 17.5,
+          "model_seconds": 16.5,
+          "test_seconds": 4.9
         }
       }
     },
@@ -84,13 +84,15 @@
       "after": {
         "full": {
           "ok": true,
-          "seconds": 1074.8,
-          "model_seconds": 1396.8,
-          "test_seconds": 55.9
+          "seconds": 960.2,
+          "model_seconds": 1190.1,
+          "test_seconds": 45.9
         },
         "one_day": {
-          "ok": false,
-          "seconds": 146.5
+          "ok": true,
+          "seconds": 126.7,
+          "model_seconds": 146.1,
+          "test_seconds": 45.7
         }
       }
     }
