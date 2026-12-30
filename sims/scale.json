@@ -5,14 +5,14 @@
         "full": {
           "ok": true,
           "seconds": 12.0,
-          "model_seconds": 10.8,
-          "test_seconds": 2.0
+          "model_seconds": 7.9,
+          "test_seconds": 1.5
         },
         "one_day": {
           "ok": true,
-          "seconds": 9.5,
-          "model_seconds": 10.8,
-          "test_seconds": 2.2
+          "seconds": 10.1,
+          "model_seconds": 6.8,
+          "test_seconds": 1.6
         }
       },
       "events": 978321,
@@ -20,15 +20,15 @@
       "after": {
         "full": {
           "ok": true,
-          "seconds": 11.8,
-          "model_seconds": 8.7,
-          "test_seconds": 2.0
+          "seconds": 12.5,
+          "model_seconds": 8.8,
+          "test_seconds": 1.6
         },
         "one_day": {
           "ok": true,
-          "seconds": 5.9,
-          "model_seconds": 4.0,
-          "test_seconds": 2.0
+          "seconds": 7.7,
+          "model_seconds": 3.3,
+          "test_seconds": 1.6
         }
       }
     },
@@ -36,15 +36,15 @@
       "before": {
         "full": {
           "ok": true,
-          "seconds": 53.5,
-          "model_seconds": 85.4,
-          "test_seconds": 4.4
+          "seconds": 66.6,
+          "model_seconds": 73.9,
+          "test_seconds": 4.5
         },
         "one_day": {
           "ok": true,
-          "seconds": 44.0,
-          "model_seconds": 70.9,
-          "test_seconds": 4.4
+          "seconds": 43.4,
+          "model_seconds": 51.6,
+          "test_seconds": 4.8
         }
       },
       "events": 9783210,
@@ -52,15 +52,45 @@
       "after": {
         "full": {
           "ok": true,
-          "seconds": 66.1,
-          "model_seconds": 79.0,
-          "test_seconds": 4.6
+          "seconds": 66.4,
+          "model_seconds": 77.1,
+          "test_seconds": 4.1
         },
         "one_day": {
           "ok": true,
-          "seconds": 17.1,
-          "model_seconds": 21.0,
-          "test_seconds": 5.1
+          "seconds": 15.1,
+          "model_seconds": 13.3,
+          "test_seconds": 4.3
+        }
+      }
+    },
+    "100": {
+      "before": {
+        "full": {
+          "ok": true,
+          "seconds": 894.1,
+          "model_seconds": 1158.0,
+          "test_seconds": 68.1
+        },
+        "one_day": {
+          "ok": true,
+          "seconds": 623.5,
+          "model_seconds": 848.7,
+          "test_seconds": 54.0
+        }
+      },
+      "events": 97832100,
+      "new_events": 1009200,
+      "after": {
+        "full": {
+          "ok": true,
+          "seconds": 1074.8,
+          "model_seconds": 1396.8,
+          "test_seconds": 55.9
+        },
+        "one_day": {
+          "ok": false,
+          "seconds": 146.5
         }
       }
     }

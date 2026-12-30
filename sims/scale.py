@@ -5,6 +5,7 @@ late events, repeats and signups. For each size: load all but one day, build, lo
 time the second build. Writes sims/scale.json. All three sizes take over an hour and 40 GB of disk:
 
     python sims/scale.py 1 10 100
+    python sims/scale.py --only-after 100    # keep the "before" timings already in scale.json
 """
 
 import json
@@ -103,7 +104,8 @@ def measure(raw: Path, tmp: Path, projects: dict[str, Path]) -> dict:
 
 
 def main() -> None:
-    sizes = [int(a) for a in sys.argv[1:]] or [1, 10]
+    only_after = "--only-after" in sys.argv
+    sizes = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 10]
     file = HERE / "scale.json"
     result = json.loads(file.read_text()) if file.exists() else {"sizes": {}}
     result["machine"] = f"{os.cpu_count()} cores, {platform.machine()}"
@@ -123,7 +125,10 @@ def main() -> None:
                 copy_world(tmp / "one", tmp / "raw", n)
                 print(f"{n}x", flush=True)
                 projects = {"before": old / "warehouse", "after": ROOT / "warehouse"}
-                result["sizes"][str(n)] = measure(tmp / "raw", tmp, projects)
+                if only_after:
+                    del projects["before"]
+                kept = result["sizes"].get(str(n), {})
+                result["sizes"][str(n)] = kept | measure(tmp / "raw", tmp, projects)
                 shutil.rmtree(tmp / "raw")
                 file.write_text(json.dumps(result, indent=2) + "\n")
         finally:
