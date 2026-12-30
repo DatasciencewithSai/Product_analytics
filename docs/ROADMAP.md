@@ -7,12 +7,13 @@ The simulated world knows the truth. Most of what follows uses that.
 - [x] One feature from tracking plan to decision memo
 - [x] **X-ray a number.** Every event behind "invites rose 66%", with each cleaning step on or off
 - [x] **Only process what changed.** One more day of data no longer recalculates all of history: [timings](SCALE.md)
+- [x] **Correct history in the open.** Fix a bug found three weeks late, keep what was published, show exactly what moved
 - [ ] **X-ray more numbers.** Active users and activation
 - [ ] **Break my pipeline.** Cause a fault, see which check catches it, how fast, and what people would have believed if none did
 
 ## Next
 
-- [ ] **Real-world mess.** Backfill after a bug found weeks later, a metric whose definition changes, one person on many devices,
+- [ ] **Real-world mess.** A metric whose definition changes, one person on many devices,
       deletion requests, a partial outage, bots. Each becomes an X-ray switch or a fault to cause.
 - [ ] **Unique counts at scale.** Daily sketches that add up to weekly and monthly users, with the error beside the exact count
 - [ ] **Close the loop.** Run the invite signup test the memo asks for: assign with `experiment-assignment-engine`, read with

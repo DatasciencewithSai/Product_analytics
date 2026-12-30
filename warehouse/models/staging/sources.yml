@@ -6,6 +6,7 @@ sources:
       - name: events
       - name: events_quarantine
       - name: load_log
+      - name: correction_log
       - name: accounts
       - name: subscription_changes
       - name: list_shares

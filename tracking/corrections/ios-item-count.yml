@@ -1,0 +1,28 @@
+# A correction: what was wrong, which events it repairs, and which numbers it may change.
+# `pa backfill ios-item-count` applies it, and fails if any number outside `may_change` moves.
+name: ios-item-count
+found_on: 2026-04-27
+owner: core-app
+title: iOS numbers since April 6 were too low
+headline: >
+  iOS did not lose active users when shared lists launched. We reported a drop. There was none.
+problem: >
+  Since launch, iOS 5.1.0 has left out item_count when an item was added offline. Those events broke the
+  tracking plan and went to quarantine, so people who shopped offline looked inactive.
+repair: >
+  Accept these events. Someone did add an item, so they were active.
+not_repaired: >
+  How many items they added. That was never sent, so it stays empty.
+
+match:  # quarantined events that fit all of these are released. Later ones are accepted on arrival.
+  event_name: items_added
+  platform: ios
+  app_version: 5.1.0
+  reason: "items_added: missing item_count"
+
+may_change:
+  platforms: [ios]
+  metrics:  # the first week each number may move
+    weekly_active_users: 2026-04-06
+    sharing_adoption: 2026-04-06  # active users are its denominator
+    activation_rate: 2026-03-30  # people who joined the week before launch had their first 7 days run into it

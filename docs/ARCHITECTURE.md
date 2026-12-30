@@ -54,13 +54,18 @@ erDiagram
 | Ad blocker drops everything | 18% of web devices | Volumes from the backend; `is_tracked` keeps these people out of rates |
 | Device clock is wrong | 1% of devices, up to 3 days | Count back from the server's clock by the gap between `sent_ts` and `client_ts` |
 | Phone was offline | 2% of events, up to 4 days late | Partition by received day, report by event day |
-| Required property missing | iOS 5.1.0 | Quarantine with a reason |
+| Required property missing | iOS 5.1.0, 30% of items added | Quarantine with a reason, then a [correction](corrections/ios-item-count.md) |
 | Activity before signup has no user | Every signup | `int_device_users` joins device to person |
 | Employees test the app | 12 accounts | Removed in `fct_events` and `dim_users` |
 
 ## Choices
 
 - **Quarantine, not drop.** A dropped event is a silent error. A quarantined one has a reason and an owner.
+- **A backfill is very late data.** Every load is a numbered batch, and each table rebuilds what later batches can change. A
+  correction releases quarantined events as a batch of its own, so it needs no special path through the models.
+- **A correction declares what it may change.** It lists platforms, metrics and first weeks. `pa backfill` compares every
+  published number before and after, and fails if anything outside that list moved.
+- **Published numbers are never overwritten.** Each publish adds a version to `published.metric_values`.
 - **The tracking plan is code.** The loader turns it into SQL. Adding a rule there changes what gets loaded; there
   is no second copy to forget.
 - **Rewrite what a new event can change, not just the new event.** Events, sessions and user days are incremental, but a

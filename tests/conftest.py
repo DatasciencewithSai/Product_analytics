@@ -4,8 +4,8 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from product_analytics.cli import build
-from product_analytics.load import load
+from product_analytics.cli import backfill, build
+from product_analytics.load import load, read_corrections
 from product_analytics.simulate import World, simulate
 
 ROOT = Path(__file__).parent.parent
@@ -30,6 +30,14 @@ def db(raw, tmp_path_factory):
     path = tmp_path_factory.mktemp("full") / "warehouse.duckdb"
     load(path, raw, PLAN)
     build(path)
+    return path
+
+
+@pytest.fixture(scope="session")
+def corrected(raw, tmp_path_factory):
+    """A warehouse on the day the correction was applied, with both published versions."""
+    path = tmp_path_factory.mktemp("fix") / "warehouse.duckdb"
+    backfill(read_corrections(PLAN.parent / "corrections")[0], path, raw)
     return path
 
 

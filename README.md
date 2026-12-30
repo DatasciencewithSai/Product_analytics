@@ -14,6 +14,14 @@ and watch all 1,600 events behind that number find their place. Only one step is
 
 [![X-ray a number](docs/xray.png)](https://datasciencewithsai.github.io/Product_analytics/xray/)
 
+## Correct history in the open
+
+"iOS active users fell 5% when the feature launched." They didn't: a tracking bug was hiding people, and it took three weeks to
+notice. [See what was published, what was true, and which 18 of 336 numbers moved](https://datasciencewithsai.github.io/Product_analytics/backfill/)
+when it was fixed. The fix has to say in advance what it may change, and the run stops if anything else moves.
+
+[![Correcting history](docs/backfill.png)](https://datasciencewithsai.github.io/Product_analytics/backfill/)
+
 ## The dashboard
 
 ![Dashboard](docs/dashboard.png)
@@ -29,10 +37,10 @@ and watch all 1,600 events behind that number find their place. Only one step is
 |---|---|
 | Did invites jump in the week of 4 May? | No. Raw events say +66%; the backend says +3%. An Android release sent each invite event three times |
 | Can we see everyone? | No. Ad blockers hide 16% of web invites, so invite volumes come from the backend |
-| Why did activation fall in late May? | It fell from 61% to 49%. 98% of that is who signed up (a paid campaign), not the product |
+| Why did activation fall in late May? | It fell from 61% to 50%. 99% of that is who signed up (a paid campaign), not the product |
 | Where does the feature leak? | Invited people finish signup 38% of the time; others finish the same form 76% of the time |
-| Do shared lists keep people? | Not proven. The gap is 5.1 points, or 2.8 (± 3.1) among equally active people |
-| Can active users be forecast? | Yes. Off by 0.7% on four unseen weeks, against 5.3% for "same as last week" |
+| Do shared lists keep people? | Not proven. The gap is 5.2 points, or 2.9 (± 3.1) among equally active people |
+| Can active users be forecast? | Yes. Off by 0.7% on four unseen weeks, against 5.4% for "same as last week" |
 | What should we do next? | Fix invite signup. Sized at +51% joins a week; rerunning the simulated world with the fix gave +60% |
 <!-- results:end -->
 
@@ -49,7 +57,8 @@ and watch all 1,600 events behind that number find their place. Only one step is
 | 7. Analysis | Growth, funnel, retention, revenue, diagnosis, forecast, sizing | [analysis.py](src/product_analytics/analysis.py) |
 | 8. Dashboard | A static page that reads the results | [dashboard/](dashboard/) |
 | 9. X-ray | Every event behind one number, with each cleaning step on or off | [xray.py](src/product_analytics/xray.py), [xray/](xray/) |
-| 10. Decision | A one-page memo with options, risks and a test plan | [docs/DECISION.md](docs/DECISION.md) |
+| 10. Correction | Repairs past data, keeps what was published, and shows what moved | [backfill.py](src/product_analytics/backfill.py), [corrections/](tracking/corrections/) |
+| 11. Decision | A one-page memo with options, risks and a test plan | [docs/DECISION.md](docs/DECISION.md) |
 
 ## Run it
 
@@ -59,6 +68,7 @@ Everything runs on a laptop with DuckDB and dbt, in under a minute.
 pip install -e ".[dev]"
 pa all                                     # simulate, load, build, test, export
 pa metric activation_rate --by channel     # any metric, by any dimension
+pa backfill ios-item-count                 # on a fresh warehouse: apply a correction, see what moved
 pa metric weekly_active_users --sql        # the SQL behind it
 ```
 

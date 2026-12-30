@@ -17,8 +17,7 @@ def test_clean_events_equal_what_was_delivered(con, truth):
     """Repeats from retries and the Android bug are gone, and nothing real is lost."""
     sql = "SELECT event_name, count(*) FROM intermediate.int_events_deduped GROUP BY 1"
     got = dict(con.execute(sql).fetchall())
-    want = truth["events_delivered"]
-    want["items_added"] -= truth["missing_property"]  # quarantined
+    want = truth["events_delivered"]  # includes the ones a correction released
     assert got == want
 
 
@@ -28,9 +27,15 @@ def test_raw_events_would_have_been_wrong(con, truth):
     assert truth["bug_extra_fires"] > 50
 
 
-def test_quarantine_holds_exactly_the_broken_events(con, truth):
-    rows = con.execute("SELECT reason, count(*) FROM raw.events_quarantine GROUP BY 1").fetchall()
-    assert rows == [("items_added: missing item_count", truth["missing_property_rows"])]
+def test_broken_events_are_quarantined_then_released(con, truth):
+    rows = con.execute(
+        "SELECT reason, count(*), count(released_in) FROM raw.events_quarantine GROUP BY 1"
+    ).fetchall()
+    accepted = one(con, "SELECT count(*) FROM raw.events WHERE corrected_by IS NOT NULL")
+    ((reason, quarantined, released),) = rows
+    assert reason == "items_added: missing item_count"
+    assert released == quarantined > 100
+    assert accepted == truth["missing_property_rows"] > released  # later ones never waited
 
 
 def test_backend_counts_are_complete(con, truth):
@@ -58,7 +63,15 @@ def test_blocked_web_users_are_flagged_not_counted_as_inactive(con):
 def test_daily_loads_give_the_same_result_as_one_big_load(raw, db, tmp_path):
     path = tmp_path / "steps.duckdb"
     # Three cuts are a day apart, inside the Android bug, so late events and signups cross them.
-    for day in ("2026-04-10", "2026-05-05", "2026-05-06", "2026-05-07", None):
+    for day in (
+        "2026-04-10",
+        "2026-04-26",
+        "2026-04-28",
+        "2026-05-05",
+        "2026-05-06",
+        "2026-05-07",
+        None,
+    ):
         load(path, raw, PLAN, through=day)
         build(path)
     assert load(path, raw, PLAN) == 0  # nothing new, nothing loaded twice
